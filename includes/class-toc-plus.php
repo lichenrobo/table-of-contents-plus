@@ -1566,11 +1566,33 @@ if ( ! class_exists( 'TOC_Plus' ) ) :
 					( $this->options['include_homepage'] && is_front_page() )
 				) {
 					if ( $this->options['restrict_path'] ) {
-						if ( strpos( $_SERVER['REQUEST_URI'], $this->options['restrict_path'] ) === 0 ) {
-							return true;
+
+						// Split the 'restrict_path' setting and try to match the current url. 
+						$restricted_paths_string = $this->options['restrict_path'];
+						$current_uri = $_SERVER['REQUEST_URI'];
+						$is_path_matched = false;
+
+						// 1. Split the 'restrict_path' to support multi-path-setting, and ignore the space.
+						// preg_split is a good tool to split string.
+                        // support ',' '，' '|' to be the split symbol
+						$paths_to_check = preg_split( '/[,，|]/', $restricted_paths_string, -1, PREG_SPLIT_NO_EMPTY );
+						
+						if ( ! empty( $paths_to_check ) ) {
+							// 2. search all restrict paths with current url
+							foreach ( $paths_to_check as $path ) {
+								$trimmed_path = trim( $path );
+								if ( ! empty( $trimmed_path ) && strpos( $current_uri, $trimmed_path ) === 0 ) {
+									// 3. once matched, means need to build TOC on this page and break the loop
+									$is_path_matched = true;
+									break; 
+								}
+							}
 						} else {
-							return false;
+							$is_path_matched = false;
 						}
+
+						return $is_path_matched;
+
 					} else {
 						return true;
 					}
@@ -1711,4 +1733,3 @@ if ( ! class_exists( 'TOC_Plus' ) ) :
 
 	} // end class
 endif;
-
